@@ -1,6 +1,6 @@
 /*
  * ao-collections - Collections and related utilities for Java.
- * Copyright (C) 2018, 2019, 2020, 2021, 2022, 2024, 2025  AO Industries, Inc.
+ * Copyright (C) 2018, 2019, 2020, 2021, 2022, 2024, 2025, 2026  AO Industries, Inc.
  *     support@aoindustries.com
  *     7262 Bull Pen Cir
  *     Mobile, AL 36695
@@ -77,26 +77,26 @@ public class PolymorphicMultimap<K, V> {
    * <p>This implementation favors lookup speed at O(1), and pays the price during {@link PolymorphicMultimap#put(java.lang.Object, java.lang.Object)}.</p>
    */
   public void put(final K key, final V value) {
+    Entry<K, V> newEntry = new Entry<>() {
+      @Override
+      public K getKey() {
+        return key;
+      }
+
+      @Override
+      public V getValue() {
+        return value;
+      }
+
+      @Override
+      public V setValue(V value) {
+        throw new UnsupportedOperationException();
+      }
+    };
     // Add the entry under all classes, up to K, that it implements
     Class<? extends K> keyClass = key.getClass().asSubclass(upperBound);
     for (Class<?> clazz : Classes.getAllClasses(keyClass, upperBound)) {
       Class<? extends K> upperBoundClass = clazz.asSubclass(upperBound);
-      Entry<K, V> newEntry = new Entry<>() {
-        @Override
-        public K getKey() {
-          return key;
-        }
-
-        @Override
-        public V getValue() {
-          return value;
-        }
-
-        @Override
-        public V setValue(V value) {
-          throw new UnsupportedOperationException();
-        }
-      };
       boolean replaced;
       do {
         Lists<K, V> oldLists = listsByClass.get(upperBoundClass);
